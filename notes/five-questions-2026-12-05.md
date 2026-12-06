@@ -89,3 +89,12 @@
   修后 `13 passed`（原 11 + 2），`vite build` 4.51 s、dist 口径不变。
 - 待办 3/4/5/6 未做；`Login.jsx` 仍只展示成功表，但用户再点「迁移」已安全（幂等），
   运行时 Supabase 行为仍未测量（无凭据）。
+
+## 落地记录（2026-12-05 第四轮，死测试复活）
+
+- 旧 `test/migrateLocalToCloud.test.mjs` 从未执行过：裸 node 起不来（`src/lib/supabase.js:3`
+  读 `import.meta.env` 直接 TypeError），且 `npm test` 与 CI 都不含它。
+- 已替换为 `test/unit/migrationPlan.test.js`（vitest + vi.mock `_util.js`，7 条覆盖
+  buildMigrationPlan 七组映射），`npm run test:migrate` 改指它；旧文件删除。
+- 顺带修真缺陷：`v.she = '   '` 旧实现也搬（审计文档「空白文本跳过」是假契约），
+  现在 trim 后为空即跳过；vitest **14 → 21 passed**，`vite build` 通过。

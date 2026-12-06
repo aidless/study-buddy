@@ -57,8 +57,11 @@ export function buildMigrationPlan(local, localUser, cloudUser) {
   if (cd && cd.coupleId === localUser.coupleId) plan.countdown = { targetDate: cd.targetDate, label: cd.label || '考研初试' }
   const w = local.words || {}
   for (const [d, v] of Object.entries(w)) {
-    if (v && v.she) plan.words.push({ date: d, role: 'she', text: v.she })
-    if (v && v.he) plan.words.push({ date: d, role: 'he', text: v.he })
+    // 2026-12-05：`'   '` 也是真值，旧实现把纯空白也搬过去（审计文档写「空白跳过」是假契约）。
+    const she = typeof v?.she === 'string' ? v.she.trim() : ''
+    const he = typeof v?.he === 'string' ? v.he.trim() : ''
+    if (she) plan.words.push({ date: d, role: 'she', text: she })
+    if (he) plan.words.push({ date: d, role: 'he', text: he })
   }
   return plan
 }
