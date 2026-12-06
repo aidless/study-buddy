@@ -138,7 +138,7 @@ Android APK 与微信小程序仍是内测状态：本机没有 Android SDK/小�
 
 ```bash
 npm ci                 # 安装依赖
-npm test               # = vitest run（4 文件 11 测试）+ 题库校验（20 项 ALL_OK）
+npm test               # = vitest run（7 文件 22 测试）+ 题库校验（20 项 ALL_OK）
 ```
 
 实测（2026-11-01，Node 24 / 正常路径）：`Test Files 4 passed, Tests 11 passed`，题库校验 `ALL_OK`（真题 720 道 / 18 年 / 每题 4 选项，大题 85 道，政治 100 / 英语一 122 / 数学一 126 / 作文 16 / 解答题 24）。
@@ -149,7 +149,7 @@ npm test               # = vitest run（4 文件 11 测试）+ 题库校验（20
 
 **证明什么**：
 - 本地模式完整可运行：`?demo=1` 演示路径（合成数据）、今日建议、任务完成状态流转（localStorage `dx_tasks` 2→3）、进度可视化在 390×844 手机视口无横向溢出（2026-10-27 Chromium 本地验收，见 [`docs/user-validation-status.md`](docs/user-validation-status.md)）。
-- 单元测试与题库校验通过（11 测试 + 20 项题库不变量）。
+- 单元测试与题库校验通过（22 测试 + 20 项题库不变量；含 AiTutor SSR 渲染 smoke）。
 
 **不证明什么**（fail-closed 边界）：
 - **真实用户验证未开始**：当前真实用户 0、招募未开始；`?demo=1` 用合成数据，**不能替代真实用户**。任何「通过 10 人内测」式表述在真实证据达标前一律不得对外使用（`docs/user-validation-status.md` 明示）。
