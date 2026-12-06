@@ -79,3 +79,13 @@
 6. [测试] 补 3 条端到端（demoSeed 幂等、迁移重复执行、LS 配额降级）。
 
 未测量：真机 TTI/弱网加载、Supabase 运行时行为（无后端凭据）、迁移失败的真实复现（只有静态判据）。
+
+## 落地记录（2026-12-05 第三轮）
+
+- 待办 1/2 已修：`src/lib/migrateLocalToCloud.js:70-165` 改为**按表记账 + 部分失败可见**——
+  每张表成功后写 `dx_cloud_migration_progress_v1`（绑定 coupleId），重试只补失败的表；
+  任一表 error 时 `ok:false` 且不置 `dx_cloud_migrated_v1`（旧实现 insert 返回 error 也置位）。
+- 新增 `test/unit/migrateIdempotency.test.js`（2 条，vi.mock `_util.js`）：修前 `2 failed`，
+  修后 `13 passed`（原 11 + 2），`vite build` 4.51 s、dist 口径不变。
+- 待办 3/4/5/6 未做；`Login.jsx` 仍只展示成功表，但用户再点「迁移」已安全（幂等），
+  运行时 Supabase 行为仍未测量（无凭据）。

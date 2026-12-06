@@ -1,6 +1,8 @@
 // migrateLocalToCloud.js —— 本地模式 → 云端账号 一键迁移（2026-08-08 重建）
 import { supabase, USE_SUPABASE, uid, LS } from './_util.js'
 
+const PROGRESS_KEY = 'dx_cloud_migration_progress_v1'
+
 export function hasLocalData() {
   const counts = {
     tasks: LS.get('dx_tasks', []).length,
@@ -61,39 +63,70 @@ export async function migrateLocalToCloud(user) {
     countdown: LS.get('dx_countdown', null), words: LS.get('dx_word', {})
   }
   const plan = buildMigrationPlan(local, localUser, user)
+
+  // 2026-12-05 五问审计修复（幂等 + 部分失败可见）：
+  // 1) 每张表成功后记账，重试只补没成功的表（旧实现整轮重插，task ids 每轮新生成）；
+  // 2) 只有零错误才置 dx_cloud_migrated_v1（旧实现 insert 返回 error 也置位）；
+  // 3) 记账绑定 coupleId，换账号不会误跳过。
+  const raw = LS.get(PROGRESS_KEY, null)
+  const progress = raw && raw.coupleId === user.coupleId ? (raw.tables || {}) : {}
+  const saveProgress = () => LS.set(PROGRESS_KEY, { coupleId: user.coupleId, tables: progress })
   const results = {}
-  try {
-    if (plan.tasks.length) {
-      const { error } = await supabase.from('tasks').insert(plan.tasks.map((t) => ({ couple_id: user.coupleId, owner_id: user.id, title: t.title, date: t.date, time: t.time, done: t.done })))
-      if (!error) results.tasks = { inserted: plan.tasks.length }
+  const errors = []
+  const skipped = []
+  const run = async (key, rows, insert) => {
+    if (!rows.length) return
+    if (progress[key]) {
+      results[key] = { inserted: 0, skipped: true }
+      skipped.push(key)
+      return
     }
-    if (plan.focus.length) {
-      const { error } = await supabase.from('focus_sessions').insert(plan.focus.map((f) => ({ couple_id: user.coupleId, user_id: user.id, duration_sec: f.durationSec, task_id: f.taskId, started_at: f.startedAt, status: f.status })))
-      if (!error) results.focus = { inserted: plan.focus.length }
+    try {
+      const { error } = await insert(rows)
+      if (error) {
+        errors.push({ table: key, message: error?.message || String(error) })
+        return
+      }
+      results[key] = { inserted: rows.length }
+      progress[key] = rows.length
+      saveProgress()
+    } catch (e) {
+      errors.push({ table: key, message: e?.message || String(e) })
     }
-    if (plan.checkins.length) {
-      const { error } = await supabase.from('checkins').insert(plan.checkins.map((c) => ({ couple_id: user.coupleId, user_id: user.id, date: c.date, note: c.note })))
-      if (!error) results.checkins = { inserted: plan.checkins.length }
-    }
-    if (plan.selftests.length) {
-      const { error } = await supabase.from('self_tests').insert(plan.selftests.map((t) => ({ couple_id: user.coupleId, owner_id: user.id, subject: t.subject, kind: t.kind, name: t.name, total: t.total, correct: t.correct, sec: t.sec, at: t.at, topic: t.topic, wrong_reason: t.wrongReason, mode: t.mode, practice: t.practice, practice_correct: t.practiceCorrect })))
-      if (!error) results.selftests = { inserted: plan.selftests.length }
-    }
-    if (plan.goals.length) {
-      const { error } = await supabase.from('phase_goals').insert(plan.goals.map((g) => ({ couple_id: user.coupleId, owner_id: user.id, title: g.title, due_date: g.dueDate, done: g.done })))
-      if (!error) results.goals = { inserted: plan.goals.length }
-    }
-    if (plan.countdown) {
-      const { error } = await supabase.from('countdown').upsert({ couple_id: user.coupleId, target_date: plan.countdown.targetDate, label: plan.countdown.label }, { onConflict: 'couple_id' })
-      if (!error) results.countdown = { inserted: 1 }
-    }
-    if (plan.words.length) {
-      const { error } = await supabase.from('encouragements').insert(plan.words.map((w) => ({ couple_id: user.coupleId, from_id: user.id, from_name: user.name, to_id: user.id, message: w.text, at: new Date(w.date + 'T00:00:00').toISOString(), kind: 'word' })))
-      if (!error) results.words = { inserted: plan.words.length }
-    }
-    LS.set('dx_cloud_migrated_v1', true)
-    return { ok: true, results }
-  } catch (e) {
-    return { ok: false, reason: e?.message || String(e) }
   }
+
+  await run('tasks', plan.tasks.map((t) => ({ couple_id: user.coupleId, owner_id: user.id, title: t.title, date: t.date, time: t.time, done: t.done })),
+    (rows) => supabase.from('tasks').insert(rows))
+  await run('focus_sessions', plan.focus.map((f) => ({ couple_id: user.coupleId, user_id: user.id, duration_sec: f.durationSec, task_id: f.taskId, started_at: f.startedAt, status: f.status })),
+    (rows) => supabase.from('focus_sessions').insert(rows))
+  await run('checkins', plan.checkins.map((c) => ({ couple_id: user.coupleId, user_id: user.id, date: c.date, note: c.note })),
+    (rows) => supabase.from('checkins').insert(rows))
+  await run('self_tests', plan.selftests.map((t) => ({ couple_id: user.coupleId, owner_id: user.id, subject: t.subject, kind: t.kind, name: t.name, total: t.total, correct: t.correct, sec: t.sec, at: t.at, topic: t.topic, wrong_reason: t.wrongReason, mode: t.mode, practice: t.practice, practice_correct: t.practiceCorrect })),
+    (rows) => supabase.from('self_tests').insert(rows))
+  await run('phase_goals', plan.goals.map((g) => ({ couple_id: user.coupleId, owner_id: user.id, title: g.title, due_date: g.dueDate, done: g.done })),
+    (rows) => supabase.from('phase_goals').insert(rows))
+  await run('encouragements', plan.words.map((w) => ({ couple_id: user.coupleId, from_id: user.id, from_name: user.name, to_id: user.id, message: w.text, at: new Date(w.date + 'T00:00:00').toISOString(), kind: 'word' })),
+    (rows) => supabase.from('encouragements').insert(rows))
+
+  if (plan.countdown) {
+    if (progress.countdown) {
+      results.countdown = { inserted: 0, skipped: true }
+      skipped.push('countdown')
+    } else {
+      try {
+        const { error } = await supabase.from('countdown').upsert({ couple_id: user.coupleId, target_date: plan.countdown.targetDate, label: plan.countdown.label }, { onConflict: 'couple_id' })
+        if (error) errors.push({ table: 'countdown', message: error?.message || String(error) })
+        else {
+          results.countdown = { inserted: 1 }
+          progress.countdown = 1
+          saveProgress()
+        }
+      } catch (e) {
+        errors.push({ table: 'countdown', message: e?.message || String(e) })
+      }
+    }
+  }
+
+  if (errors.length === 0) LS.set('dx_cloud_migrated_v1', true)
+  return errors.length ? { ok: false, errors, results, skipped } : { ok: true, results, skipped }
 }
