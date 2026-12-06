@@ -3,6 +3,15 @@ import { supabase, USE_SUPABASE, uid, LS } from './_util.js'
 
 const PROGRESS_KEY = 'dx_cloud_migration_progress_v1'
 
+// 迁移结果 → 用户可读的一句话。旧版失败分支只看 r.reason，
+// 而按表记账的实现返回 errors[]（无 reason），结果弹「迁移失败：未知错误」。
+export function migrationErrorMessage(r) {
+  if (!r) return '迁移失败：未知错误'
+  if (r.reason) return '迁移失败：' + r.reason
+  const parts = (r.errors || []).map((e) => `${e.table}: ${e.message}`)
+  return '迁移失败：' + (parts.length ? parts.join('；') : '未知错误')
+}
+
 export function hasLocalData() {
   const counts = {
     tasks: LS.get('dx_tasks', []).length,

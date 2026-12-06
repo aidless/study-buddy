@@ -14,7 +14,7 @@ import { buildPlan } from './curriculum.js'
 import { listMessages, sendMessage, sendEncouragement, listCheers } from './chat.js'
 import { sendRevive, getReviveDates } from './revive.js'
 import { listWrongItems, putWrongItem, removeWrongItem, setWrongMastered, redoWrongItem } from './wrongItemsHybrid.js'
-import { hasLocalData, migrateLocalToCloud, buildMigrationPlan } from './migrateLocalToCloud.js'
+import { hasLocalData, migrateLocalToCloud, migrationErrorMessage, buildMigrationPlan } from './migrateLocalToCloud.js'
 import { collectWrongToBook } from './quizWrong.js'
 import { track } from './analytics.js'
 
@@ -31,7 +31,7 @@ export {
   getWords, setWord, listMessages, sendMessage, sendEncouragement, listCheers,
   sendRevive, getReviveDates,
   listWrongItems, putWrongItem, removeWrongItem, setWrongMastered, redoWrongItem,
-  hasLocalData, migrateLocalToCloud, buildMigrationPlan,
+  hasLocalData, migrateLocalToCloud, migrationErrorMessage, buildMigrationPlan,
   collectWrongToBook,
   buildPlan
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { register, signIn, USE_SUPABASE, hasLocalData, migrateLocalToCloud, LS, sendPhoneCode, signInWithPhone } from '../lib/db'
+import { register, signIn, USE_SUPABASE, hasLocalData, migrateLocalToCloud, migrationErrorMessage, LS, sendPhoneCode, signInWithPhone } from '../lib/db'
 import Icon from './Icon'
 
 async function maybeMigrate(user) {
@@ -14,7 +14,7 @@ async function maybeMigrate(user) {
       const parts = Object.entries(r.results).filter(([, v]) => v.inserted > 0).map(([k, v]) => `${k} ${v.inserted} 条`)
       window.alert(parts.length > 0 ? '迁移完成：' + parts.join('、') : '没有可迁移的数据')
     } else {
-      window.alert('迁移失败：' + (r.reason || '未知错误'))
+      window.alert(migrationErrorMessage(r))
     }
   } catch (e) {
     window.alert('迁移失败：' + (e?.message || e))

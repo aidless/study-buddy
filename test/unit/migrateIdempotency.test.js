@@ -47,7 +47,7 @@ vi.mock('../../src/lib/_util.js', () => ({
   supabase: h.supabase
 }))
 
-const { migrateLocalToCloud } = await import('../../src/lib/migrateLocalToCloud.js')
+const { migrateLocalToCloud, migrationErrorMessage } = await import('../../src/lib/migrateLocalToCloud.js')
 
 const user = { id: 'cloud-u', coupleId: 'cloud-c', name: '新学员' }
 
@@ -95,5 +95,13 @@ describe('migrateLocalToCloud 幂等', () => {
     expect(after).toBe(before) // 已成功的表不重插
     expect(h.calls.filter((c) => c.table === 'focus_sessions').length).toBe(2)
     expect(h.store.get('dx_cloud_migrated_v1')).toBe(true)
+  })
+
+  it('失败文案必须点名失败的表（不能只说未知错误）', async () => {
+    h.failOnce.add('checkins')
+    const r = await migrateLocalToCloud(user)
+    expect(r.ok).toBe(false)
+    expect(migrationErrorMessage(r)).toContain('checkins')
+    expect(migrationErrorMessage(r)).not.toContain('未知错误')
   })
 })
