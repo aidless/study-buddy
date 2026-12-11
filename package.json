@@ -14,7 +14,7 @@
     "build:site": "npm run build && cp -r landing dist/landing"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.1",
+    "@capacitor/android": "^6.2.2",
     "@capacitor/core": "^6.2.1",
     "@capacitor/push-notifications": "^6.0.5",
     "@capgo/capacitor-updater": "^6.50.2",
