@@ -143,7 +143,7 @@ npm test               # = vitest run（7 文件 22 测试）+ 题库校验（20
 
 实测（2026-12-11，Node 24 / Linux 正常路径，`npm ci` 后）：`Test Files 7 passed, Tests 22 passed`，题库校验 `ALL_OK`（真题 720 道 / 18 年 / 每题 4 选项，大题 85 道，政治 100 / 英语一 122 / 数学一 126 / 作文 16 / 解答题 24）。注：lockfile 已补齐各平台 rolldown 绑定（含 linux-x64-gnu）；此前在 Linux 上 `npm ci` 会因缺该绑定在 vitest 启动时失败。
 
-> ⚠️ **本工作区路径注意**：`F:\deepseek` 这类含反斜杠的路径会破坏 Node ESM 模块解析（`ERR_INVALID_MODULE_SPECIFIER`），`npm test` 在此路径下会报 `vitest: not found`。复算时请把仓库放到无反斜杠路径（如 `/tmp/study-buddy`）再跑。这是环境限制，不是代码缺陷——云端 CI（`.github/workflows/pages.yml`，ubuntu 路径）不受影响。
+> ⚠️ **本工作区路径注意**：`<workspace-root>` 这类含反斜杠的路径会破坏 Node ESM 模块解析（`ERR_INVALID_MODULE_SPECIFIER`），`npm test` 在此路径下会报 `vitest: not found`。复算时请把仓库放到无反斜杠路径（如 `/tmp/study-buddy`）再跑。这是环境限制，不是代码缺陷——云端 CI（`.github/workflows/pages.yml`，ubuntu 路径）不受影响。
 
 ## 边界声明（证明什么 / 不证明什么）
 
