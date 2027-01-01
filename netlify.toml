@@ -1,2 +1,22 @@
+# 部署配置（Netlify）。原文件曾被截断成 `[[headers]]` + `for = `（TOML 非法），
+# 2026-12-04 按同目录 vercel.json 的同一语义重建：SPA 重写 + SW/index.html 缓存头 + 构建命令。
+# 证据：notes/2026-12-04-CI静默通过硬化.md
+
+[build]
+  command = "npm run build:site"
+  publish = "dist"
+
 [[headers]]
-for = \
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
