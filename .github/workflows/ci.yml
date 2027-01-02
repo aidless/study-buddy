@@ -20,16 +20,62 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
-        node-version: 20
+        node-version: 22
         cache: npm
     - name: 环境信息
       run: node -v && npm -v
-    - name: 安装依赖（lock 宽容，兼容不同 npm 版本）
-      run: npm install --no-audit --no-fund
+    - name: 安装依赖（按 lockfile 安装）
+      run: npm ci --no-audit --no-fund
     - name: 题库与逻辑单测
       run: npm test
     - name: Web 构建
       run: npm run build
+    - name: Verify the Capacitor 6 glob dependency and Android sync
+      run: |
+        node --input-type=commonjs <<'JS'
+        const assert = require('node:assert/strict');
+        const {createRequire} = require('node:module');
+        const cap = createRequire(require.resolve('@capacitor/cli/package.json'));
+        const rimraf = createRequire(cap.resolve('rimraf'));
+        const glob = createRequire(rimraf.resolve('glob'));
+        assert.equal(glob('minimatch/package.json').version, '11.0.33');
+        const {globSync} = rimraf('glob');
+        const matches = globSync('android/{app,other}/**/*.java', {
+          ignore: ['**/androidTest/**', '**/test/**', '**/build/**']
+        });
+        console.log(matches);
+        assert(matches.some(p => p.endsWith('/MainActivity.java')));
+        assert(matches.every(p => !p.includes('/androidTest/')));
+        JS
+        ./node_modules/.bin/cap sync android
+        test -s android/app/src/main/assets/public/index.html
+    - name: Extract bundled templates with the installed Capacitor CLI
+      run: |
+        node --input-type=commonjs <<'JS'
+        const assert = require('node:assert/strict');
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const os = require('node:os');
+        const dir = path.dirname(require.resolve('@capacitor/cli/package.json'));
+        const {extractTemplate} = require(path.join(dir, 'dist/util/template.js'));
+        async function check() {
+          const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-templates-'));
+          try {
+            const assets = path.join(dir, 'assets');
+            const files = fs.readdirSync(assets).filter(p => p.endsWith('.tar.gz'));
+            assert(files.includes('android-template.tar.gz'));
+            for (const file of files) {
+              const out = path.join(tmp, file.slice(0, -7));
+              await extractTemplate(path.join(assets, file), out);
+              assert(fs.readdirSync(out).length > 0, file);
+            }
+            assert(fs.existsSync(path.join(tmp, 'android-template', 'app', 'build.gradle')));
+          } finally {
+            fs.rmSync(tmp, {recursive: true, force: true});
+          }
+        }
+        check().catch(err => { console.error(err); process.exitCode = 1; });
+        JS
   secret-scan:
     timeout-minutes: 30
     permissions:
