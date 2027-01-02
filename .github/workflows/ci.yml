@@ -43,6 +43,7 @@ jobs:
         const matches = globSync('android/{app,other}/**/*.java', {
           ignore: ['**/androidTest/**', '**/test/**', '**/build/**']
         });
+        console.log(matches);
         assert(matches.some(p => p.endsWith('/MainActivity.java')));
         assert(matches.every(p => !p.includes('/androidTest/')));
         JS
