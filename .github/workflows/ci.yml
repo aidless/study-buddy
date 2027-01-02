@@ -24,8 +24,8 @@ jobs:
         cache: npm
     - name: 环境信息
       run: node -v && npm -v
-    - name: 安装依赖（lock 宽容，兼容不同 npm 版本）
-      run: npm install --no-audit --no-fund
+    - name: 安装依赖（按 lockfile 安装）
+      run: npm ci --no-audit --no-fund
     - name: 题库与逻辑单测
       run: npm test
     - name: Web 构建

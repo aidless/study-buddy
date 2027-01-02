@@ -10,7 +10,7 @@
     "test": "vitest run && node scripts/verify_qbank.mjs",
     "verify:bank": "node scripts/verify_qbank.mjs",
     "test:unit": "vitest run",
-    "test:migrate": "vitest run test/unit/migrationPlan.test.js",
+    "test:migrate": "vitest run test/unit/migrationPlan.test.js test/unit/migratePlan.test.js test/unit/migrateIdempotency.test.js",
     "build:site": "npm run build && cp -r landing dist/landing"
   },
   "dependencies": {
