@@ -83,13 +83,13 @@ describe('buildMigrationPlan', () => {
     expect(plan.goals).toEqual([{ title: '高数一轮', dueDate: '2026-09-01', done: false }])
   })
 
-  it('copies the countdown and both sides of a daily note, including whitespace', () => {
+  it('copies the countdown and both sides of a daily note and skips whitespace-only text', () => {
     const plan = buildMigrationPlan(sample(), localUser, cloudUser)
     expect(plan.countdown).toEqual({ targetDate: '2026-12-19', label: '考研初试' })
+    expect(plan.words.every(({ text }) => text.trim().length > 0)).toBe(true)
     expect(plan.words).toEqual([
       { date: '2026-08-06', role: 'she', text: '今天数学卡住了，但没放弃' },
       { date: '2026-08-06', role: 'he', text: '慢慢来' },
-      { date: '2026-08-05', role: 'she', text: '   ' },
       { date: '2026-08-05', role: 'he', text: '加油' }
     ])
   })
