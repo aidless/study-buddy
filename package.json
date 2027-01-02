@@ -39,6 +39,9 @@
   "overrides": {
     "rimraf@4.4.1": {
       "glob": "15.0.21"
+    },
+    "@capacitor/cli": {
+      "tar": "file:./tools/capacitor-tar"
     }
   }
 }
