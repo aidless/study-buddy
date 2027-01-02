@@ -40,7 +40,7 @@
     "rimraf@4.4.1": {
       "glob": "15.0.21"
     },
-    "@capacitor/cli@6.2.1": {
+    "@capacitor/cli": {
       "tar": "8.2.4"
     }
   }
