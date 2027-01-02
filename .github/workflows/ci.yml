@@ -47,6 +47,7 @@ jobs:
         assert(matches.some(p => p.endsWith('/MainActivity.java')));
         assert(matches.every(p => !p.includes('/androidTest/')));
         JS
+        npm ls tar node-tar
         ./node_modules/.bin/cap sync android
         test -s android/app/src/main/assets/public/index.html
     - name: Extract bundled templates with the installed Capacitor CLI

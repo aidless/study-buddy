@@ -41,7 +41,7 @@
       "glob": "15.0.21"
     },
     "@capacitor/cli": {
-      "tar": "8.2.4"
+      "tar": "file:./tools/capacitor-tar"
     }
   }
 }
