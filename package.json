@@ -10,7 +10,7 @@
     "test": "vitest run && node scripts/verify_qbank.mjs",
     "verify:bank": "node scripts/verify_qbank.mjs",
     "test:unit": "vitest run",
-    "test:migrate": "vitest run test/unit/migrationPlan.test.js",
+    "test:migrate": "vitest run test/unit/migrationPlan.test.js test/unit/migratePlan.test.js test/unit/migrateIdempotency.test.js",
     "build:site": "npm run build && cp -r landing dist/landing"
   },
   "dependencies": {
@@ -26,7 +26,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.1",
+    "@capacitor/cli": "^6.2.1",
     "@capgo/cli": "^8.33.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^4.1.10",
@@ -35,5 +35,10 @@
     "undici": "^8.12.2",
     "vite": "^8.4.6",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "glob@9.3.5": {
+      "minimatch": "11.0.33"
+    }
   }
 }
